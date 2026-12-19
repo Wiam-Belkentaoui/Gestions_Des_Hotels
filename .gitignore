@@ -1,0 +1,24 @@
+# Maven
+**/target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS & Env
+.DS_Store
+Thumbs.db
+.env
+*.log

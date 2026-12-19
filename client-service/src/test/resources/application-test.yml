@@ -1,0 +1,25 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:client_test_db;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    database-platform: org.hibernate.dialect.H2Dialect
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+
+eureka:
+  client:
+    enabled: false
+
+app:
+  jwt:
+    secret: TestSecretKeyForAtlasStayClientServiceUnitTestingMustBeLongEnough2026!
+    expiration-ms: 3600000
+  services:
+    reservation-url: http://localhost:18083

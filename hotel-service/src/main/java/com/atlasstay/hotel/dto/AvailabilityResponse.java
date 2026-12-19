@@ -1,0 +1,11 @@
+package com.atlasstay.hotel.dto;
+
+import java.math.BigDecimal;
+
+public record AvailabilityResponse(
+        boolean available,
+        int availableRooms,
+        BigDecimal pricePerNight,
+        String hotelName,
+        String city
+) {}
