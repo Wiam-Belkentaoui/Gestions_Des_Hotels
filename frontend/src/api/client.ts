@@ -7,6 +7,7 @@ import type {
   HotelierStats,
   NotificationItem,
   Offer,
+  RegisterResponse,
   Reservation,
   Role,
   User,
@@ -34,9 +35,17 @@ export const authApi = {
     phone?: string;
     city?: string;
     role: Role;
-  }) => api.post<AuthResponse>('/auth/register', payload).then((r) => r.data),
+  }) => api.post<RegisterResponse>('/auth/register', payload).then((r) => r.data),
+  verifyEmail: (payload: { email: string; code: string }) =>
+    api.post<AuthResponse>('/auth/verify-email', payload).then((r) => r.data),
+  resendVerification: (email: string) =>
+    api.post<RegisterResponse>('/auth/resend-verification', { email }).then((r) => r.data),
   login: (payload: { email: string; password: string }) =>
     api.post<AuthResponse>('/auth/login', payload).then((r) => r.data),
+  forgotPassword: (email: string) =>
+    api.post<RegisterResponse>('/auth/forgot-password', { email }).then((r) => r.data),
+  resetPassword: (payload: { email: string; code: string; newPassword: string }) =>
+    api.post<{ message: string }>('/auth/reset-password', payload).then((r) => r.data),
 };
 
 export const clientApi = {

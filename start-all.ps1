@@ -27,10 +27,10 @@ Write-Host "3/6 - Demarrage de client-service (:8091)..." -ForegroundColor Cyan
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "`$env:SERVER_PORT='8091'; `$env:RABBITMQ_LISTENER_AUTO_STARTUP='false'; `$env:RESERVATION_SERVICE_URL='http://localhost:8093'; & '$java' -jar '$root\client-service\target\client-service-1.0.0.jar' --spring.datasource.password="
 
 Write-Host "4/6 - Demarrage de hotel-service (:8092)..." -ForegroundColor Cyan
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "`$env:SERVER_PORT='8092'; `$env:RABBITMQ_LISTENER_AUTO_STARTUP='false'; & '$java' -jar '$root\hotel-service\target\hotel-service-1.0.0.jar' --spring.datasource.password="
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "`$env:SERVER_PORT='8092'; `$env:RABBITMQ_LISTENER_AUTO_STARTUP='false'; `$env:CLIENT_SERVICE_URL='http://localhost:8091'; & '$java' -jar '$root\hotel-service\target\hotel-service-1.0.0.jar' --spring.datasource.password="
 
 Write-Host "5/6 - Demarrage de reservation-service (:8093)..." -ForegroundColor Cyan
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "`$env:SERVER_PORT='8093'; `$env:HOTEL_SERVICE_URL='http://localhost:8092'; & '$java' -jar '$root\reservation-service\target\reservation-service-1.0.0.jar' --spring.datasource.password="
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "`$env:SERVER_PORT='8093'; `$env:HOTEL_SERVICE_URL='http://localhost:8092'; `$env:CLIENT_SERVICE_URL='http://localhost:8091'; & '$java' -jar '$root\reservation-service\target\reservation-service-1.0.0.jar' --spring.datasource.password="
 
 Start-Sleep -Seconds 5
 Write-Host "6/6 - Demarrage de api-gateway (:8090) et frontend (:5173)..." -ForegroundColor Cyan

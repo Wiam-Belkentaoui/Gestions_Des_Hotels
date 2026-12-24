@@ -21,5 +21,8 @@ app:
   jwt:
     secret: TestSecretKeyForAtlasStayClientServiceUnitTestingMustBeLongEnough2026!
     expiration-ms: 3600000
+  mail:
+    enabled: false
+    from: test@maisonatlas.ma
   services:
     reservation-url: http://localhost:18083

@@ -278,6 +278,11 @@ sequenceDiagram
   - `client-service` : `/swagger-ui.html` (`:8091` en local XAMPP / `:8081` en Docker)
   - `hotel-service` : `/swagger-ui.html` (`:8092` / `:8082`)
   - `reservation-service` : `/swagger-ui.html` (`:8093` / `:8083`)
+- **Confirmation email & Notifications Email (`spring-boot-starter-mail`)** :
+  - Inscription avec génération d'un **code OTP à 6 chiffres** (expiration 15 min) envoyé par email (`POST /api/auth/register`, `POST /api/auth/verify-email`, `POST /api/auth/resend-verification`). Connexion bloquée (`403 EMAIL_NOT_VERIFIED`) tant que l'email n'est pas confirmé.
+  - Mot de passe oublié / réinitialisation par code email (`POST /api/auth/forgot-password`, `POST /api/auth/reset-password`).
+  - Notifications email automatiques (HTML aux couleurs *Maison Atlas*) lors de chaque confirmation/modification/annulation de réservation et publication d'offre.
+  - Mode développement intégré : si `MAIL_ENABLED=false`, le code OTP est journalisé côté serveur et affiché en bandeau *Mode développement* dans l'UI. Avec Gmail SMTP : définir `MAIL_ENABLED=true`, `MAIL_USERNAME=<gmail>` et `MAIL_PASSWORD=<App Password Google 16 caractères>`.
 - **Collection Postman** : [AtlasStay.postman_collection.json](AtlasStay.postman_collection.json) (prête à importer dans Postman avec récupération automatique du JWT lors du Login).
 
 ---

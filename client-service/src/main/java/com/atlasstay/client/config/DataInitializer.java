@@ -26,10 +26,20 @@ public class DataInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        // Ensure existing demo accounts stay verified even after schema upgrade
+        for (String demoEmail : new String[]{"client@atlasstay.ma", "hotelier@atlasstay.ma", "sara@atlasstay.ma"}) {
+            userRepository.findByEmail(demoEmail).ifPresent(u -> {
+                if (!u.isEmailVerified()) {
+                    u.setEmailVerified(true);
+                    userRepository.save(u);
+                }
+            });
+        }
+
         if (userRepository.count() > 0) {
             return;
         }
-        userRepository.save(new User(
+        User c1 = new User(
                 "client@atlasstay.ma",
                 passwordEncoder.encode("Client123!"),
                 "Youssef",
@@ -37,8 +47,11 @@ public class DataInitializer implements CommandLineRunner {
                 "+212 661-234567",
                 "Casablanca",
                 Role.CLIENT
-        ));
-        userRepository.save(new User(
+        );
+        c1.setEmailVerified(true);
+        userRepository.save(c1);
+
+        User h1 = new User(
                 "hotelier@atlasstay.ma",
                 passwordEncoder.encode("Hotelier123!"),
                 "Karim",
@@ -46,8 +59,11 @@ public class DataInitializer implements CommandLineRunner {
                 "+212 661-987654",
                 "Marrakech",
                 Role.HOTELIER
-        ));
-        userRepository.save(new User(
+        );
+        h1.setEmailVerified(true);
+        userRepository.save(h1);
+
+        User c2 = new User(
                 "sara@atlasstay.ma",
                 passwordEncoder.encode("Client123!"),
                 "Sara",
@@ -55,7 +71,10 @@ public class DataInitializer implements CommandLineRunner {
                 "+212 662-445566",
                 "Rabat",
                 Role.CLIENT
-        ));
-        log.info("Seeded default AtlasStay demo users (client@atlasstay.ma, hotelier@atlasstay.ma, sara@atlasstay.ma)");
+        );
+        c2.setEmailVerified(true);
+        userRepository.save(c2);
+
+        log.info("Seeded verified default AtlasStay demo users (client@atlasstay.ma, hotelier@atlasstay.ma, sara@atlasstay.ma)");
     }
 }

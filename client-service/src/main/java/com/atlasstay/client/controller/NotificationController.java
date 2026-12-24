@@ -1,7 +1,10 @@
 package com.atlasstay.client.controller;
 
 import com.atlasstay.client.dto.NotificationDto;
+import com.atlasstay.client.event.OfferPublishedEvent;
+import com.atlasstay.client.event.ReservationEvent;
 import com.atlasstay.client.security.UserPrincipal;
+import com.atlasstay.client.service.EventListenerService;
 import com.atlasstay.client.service.NotificationService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -15,9 +18,12 @@ import java.util.Map;
 public class NotificationController {
 
     private final NotificationService notificationService;
+    private final EventListenerService eventListenerService;
 
-    public NotificationController(NotificationService notificationService) {
+    public NotificationController(NotificationService notificationService,
+                                  EventListenerService eventListenerService) {
         this.notificationService = notificationService;
+        this.eventListenerService = eventListenerService;
     }
 
     @GetMapping("/me")
@@ -41,5 +47,17 @@ public class NotificationController {
     public ResponseEntity<Void> markAllAsRead(@AuthenticationPrincipal UserPrincipal principal) {
         notificationService.markAllAsRead(principal.userId());
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/internal/offer-published")
+    public ResponseEntity<Void> handleOfferPublishedFallback(@RequestBody OfferPublishedEvent event) {
+        eventListenerService.handleOfferPublished(event);
+        return ResponseEntity.accepted().build();
+    }
+
+    @PostMapping("/internal/reservation-event")
+    public ResponseEntity<Void> handleReservationFallback(@RequestBody ReservationEvent event) {
+        eventListenerService.handleReservationEvent(event);
+        return ResponseEntity.accepted().build();
     }
 }

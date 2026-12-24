@@ -4,6 +4,7 @@ import com.atlasstay.client.dto.NotificationDto;
 import com.atlasstay.client.entity.Notification;
 import com.atlasstay.client.entity.NotificationType;
 import com.atlasstay.client.repository.NotificationRepository;
+import com.atlasstay.client.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,13 +16,23 @@ import java.util.List;
 public class NotificationService {
 
     private final NotificationRepository notificationRepository;
+    private final UserRepository userRepository;
+    private final EmailService emailService;
 
-    public NotificationService(NotificationRepository notificationRepository) {
+    public NotificationService(NotificationRepository notificationRepository,
+                               UserRepository userRepository,
+                               EmailService emailService) {
         this.notificationRepository = notificationRepository;
+        this.userRepository = userRepository;
+        this.emailService = emailService;
     }
 
     public Notification createNotification(Long userId, String title, String message, NotificationType type, Long referenceId) {
-        return notificationRepository.save(new Notification(userId, title, message, type, referenceId));
+        Notification saved = notificationRepository.save(new Notification(userId, title, message, type, referenceId));
+        userRepository.findById(userId).ifPresent(user ->
+                emailService.sendNotificationEmail(user.getEmail(), user.getFirstName(), title, message)
+        );
+        return saved;
     }
 
     public List<NotificationDto> getUserNotifications(Long userId) {

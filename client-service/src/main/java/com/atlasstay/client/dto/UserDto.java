@@ -12,10 +12,11 @@ public record UserDto(
         String phone,
         String city,
         Role role,
+        boolean emailVerified,
         LocalDateTime createdAt
 ) {
     public static UserDto from(User u) {
         return new UserDto(u.getId(), u.getEmail(), u.getFirstName(), u.getLastName(),
-                u.getPhone(), u.getCity(), u.getRole(), u.getCreatedAt());
+                u.getPhone(), u.getCity(), u.getRole(), u.isEmailVerified(), u.getCreatedAt());
     }
 }

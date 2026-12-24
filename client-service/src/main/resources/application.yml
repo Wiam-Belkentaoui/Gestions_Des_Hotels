@@ -24,6 +24,17 @@ spring:
     listener:
       simple:
         auto-startup: ${RABBITMQ_LISTENER_AUTO_STARTUP:true}
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
 
 eureka:
   client:
@@ -36,6 +47,9 @@ app:
   jwt:
     secret: ${JWT_SECRET:AtlasStayMoroccanHotelGroupSuperSecretKey2026ForJWTSigningHS256!}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:no-reply@maisonatlas.ma}
   services:
     reservation-url: ${RESERVATION_SERVICE_URL:http://localhost:8083}
 
