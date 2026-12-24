@@ -12,20 +12,27 @@ import {
   Edit3,
   CheckCircle2,
   Cpu,
+  CalendarCheck,
 } from 'lucide-react';
-import { batchApi, hotelApi, offerApi } from '../api/client';
+import { batchApi, hotelApi, offerApi, reservationApi } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import type { BatchReport, Hotel, HotelierStats, Offer } from '../types';
+import type { BatchReport, Hotel, HotelierStats, Offer, Reservation } from '../types';
 
 export function HotelierDashboardPage() {
   const { user } = useAuth();
-  const [tab, setTab] = useState<'hotels' | 'offers' | 'batch'>('hotels');
+  const [tab, setTab] = useState<'hotels' | 'offers' | 'reservations' | 'batch'>('hotels');
   const [hotels, setHotels] = useState<Hotel[]>([]);
   const [offers, setOffers] = useState<Offer[]>([]);
+  const [reservations, setReservations] = useState<Reservation[]>([]);
   const [stats, setStats] = useState<HotelierStats | null>(null);
   const [reports, setReports] = useState<BatchReport[]>([]);
   const [batchMsg, setBatchMsg] = useState('');
   const [busyBatch, setBusyBatch] = useState(false);
+
+  // Filters
+  const [offerStatusFilter, setOfferStatusFilter] = useState<'ALL' | 'ACTIVE' | 'EXPIRED' | 'ARCHIVED'>('ALL');
+  const [resHotelFilter, setResHotelFilter] = useState<string>('ALL');
+  const [resStatusFilter, setResStatusFilter] = useState<'ALL' | 'CONFIRMED' | 'MODIFIED' | 'CANCELLED'>('ALL');
 
   // Hotel form modal
   const [showHotelForm, setShowHotelForm] = useState(false);
@@ -46,6 +53,7 @@ export function HotelierDashboardPage() {
 
   // Offer form modal
   const [showOfferForm, setShowOfferForm] = useState(false);
+  const [editingOfferId, setEditingOfferId] = useState<number | null>(null);
   const [offerHotelId, setOfferHotelId] = useState<number | ''>('');
   const [offerForm, setOfferForm] = useState({
     title: '',
@@ -54,6 +62,7 @@ export function HotelierDashboardPage() {
     discountedPrice: 890,
     startDate: new Date().toISOString().split('T')[0],
     expirationDate: new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0],
+    status: 'ACTIVE' as 'ACTIVE' | 'EXPIRED' | 'ARCHIVED',
   });
 
   const loadData = async () => {
@@ -70,6 +79,19 @@ export function HotelierDashboardPage() {
       setReports(r);
       if (h.length > 0 && offerHotelId === '') {
         setOfferHotelId(h[0].id);
+      }
+      if (h.length > 0) {
+        try {
+          const perHotel = await Promise.all(h.map((hotel) => reservationApi.getByHotel(hotel.id)));
+          const merged = perHotel
+            .flat()
+            .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+          setReservations(merged);
+        } catch {
+          setReservations([]);
+        }
+      } else {
+        setReservations([]);
       }
     } catch {
       // ignore
@@ -142,15 +164,52 @@ export function HotelierDashboardPage() {
     await loadData();
   };
 
-  const handleCreateOffer = async (e: React.FormEvent) => {
+  const openNewOffer = () => {
+    setEditingOfferId(null);
+    if (hotels.length > 0 && offerHotelId === '') {
+      setOfferHotelId(hotels[0].id);
+    }
+    setOfferForm({
+      title: '',
+      description: '',
+      originalPrice: 1200,
+      discountedPrice: 890,
+      startDate: new Date().toISOString().split('T')[0],
+      expirationDate: new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0],
+      status: 'ACTIVE',
+    });
+    setShowOfferForm(true);
+  };
+
+  const openEditOffer = (o: Offer) => {
+    setEditingOfferId(o.id);
+    setOfferHotelId(o.hotelId);
+    setOfferForm({
+      title: o.title,
+      description: o.description || '',
+      originalPrice: o.originalPrice,
+      discountedPrice: o.discountedPrice,
+      startDate: o.startDate,
+      expirationDate: o.expirationDate,
+      status: o.status,
+    });
+    setShowOfferForm(true);
+  };
+
+  const handleSaveOffer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!offerHotelId) return;
     try {
-      await offerApi.create(Number(offerHotelId), offerForm);
+      if (editingOfferId) {
+        await offerApi.update(editingOfferId, offerForm);
+      } else {
+        if (!offerHotelId) return;
+        await offerApi.create(Number(offerHotelId), offerForm);
+      }
       setShowOfferForm(false);
+      setEditingOfferId(null);
       await loadData();
     } catch (err: any) {
-      alert(err?.response?.data?.message || "Erreur lors de la publication de l'offre.");
+      alert(err?.response?.data?.message || "Erreur lors de l'enregistrement de l'offre.");
     }
   };
 
@@ -188,26 +247,40 @@ export function HotelierDashboardPage() {
     }
   };
 
+  const filteredOffers = offers.filter((o) =>
+    offerStatusFilter === 'ALL' ? true : o.status === offerStatusFilter
+  );
+
+  const filteredReservations = reservations.filter((r) => {
+    const matchHotel = resHotelFilter === 'ALL' || String(r.hotelId) === resHotelFilter;
+    const matchStatus = resStatusFilter === 'ALL' || r.status === resStatusFilter;
+    return matchHotel && matchStatus;
+  });
+
+  const confirmedRevenue = reservations
+    .filter((r) => r.status !== 'CANCELLED')
+    .reduce((sum, r) => sum + Number(r.totalPrice || 0), 0);
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 bg-white text-black">
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div>
-          <h1 className="text-3xl font-extrabold text-slate-900">Tableau de bord Hôtelier</h1>
-          <p className="text-slate-600 mt-1">
+          <h1 className="text-3xl font-extrabold text-[#0B1F44]">Tableau de bord Hôtelier</h1>
+          <p className="text-slate-700 mt-1">
             Gérez vos établissements, publiez vos offres et pilotez les traitements Spring Batch.
           </p>
         </div>
         <div className="flex gap-2">
           <button
             onClick={openNewHotel}
-            className="px-4 py-2 rounded-lg bg-atlas-navy hover:bg-atlas-navyLight text-white text-xs uppercase tracking-wider font-semibold flex items-center gap-1.5 shadow-sm transition"
+            className="px-4 py-2 rounded-lg bg-[#0B1F44] hover:bg-[#142C5E] text-white text-xs uppercase tracking-wider font-semibold flex items-center gap-1.5 shadow-sm transition"
           >
-            <Plus className="w-4 h-4 text-atlas-gold" /> Nouvel hôtel
+            <Plus className="w-4 h-4 text-[#D4AF37]" /> Nouvel hôtel
           </button>
           <button
-            onClick={() => setShowOfferForm(true)}
+            onClick={openNewOffer}
             disabled={hotels.length === 0}
-            className="px-4 py-2 rounded-lg bg-atlas-gold hover:bg-atlas-goldDark text-atlas-navy text-xs uppercase tracking-wider font-semibold flex items-center gap-1.5 shadow-sm disabled:opacity-50 transition"
+            className="px-4 py-2 rounded-lg bg-[#D4AF37] hover:bg-[#B89425] text-black text-xs uppercase tracking-wider font-semibold flex items-center gap-1.5 shadow-sm disabled:opacity-50 transition"
           >
             <Tag className="w-4 h-4" /> Publier une offre
           </button>
@@ -252,7 +325,7 @@ export function HotelierDashboardPage() {
         <button
           onClick={() => setTab('hotels')}
           className={`px-4 py-2 rounded-lg text-xs uppercase tracking-wider font-semibold flex items-center gap-2 ${
-            tab === 'hotels' ? 'bg-atlas-navy text-atlas-gold shadow' : 'bg-white border border-atlas-border text-slate-600'
+            tab === 'hotels' ? 'bg-[#0B1F44] text-[#D4AF37] shadow' : 'bg-white border border-slate-200 text-black'
           }`}
         >
           <Building2 className="w-4 h-4" /> Mes Hôtels ({hotels.length})
@@ -260,15 +333,23 @@ export function HotelierDashboardPage() {
         <button
           onClick={() => setTab('offers')}
           className={`px-4 py-2 rounded-lg text-xs uppercase tracking-wider font-semibold flex items-center gap-2 ${
-            tab === 'offers' ? 'bg-atlas-gold text-atlas-navy shadow' : 'bg-white border border-atlas-border text-slate-600'
+            tab === 'offers' ? 'bg-[#D4AF37] text-black shadow' : 'bg-white border border-slate-200 text-black'
           }`}
         >
           <Tag className="w-4 h-4" /> Mes Offres &amp; Stats ({offers.length})
         </button>
         <button
+          onClick={() => setTab('reservations')}
+          className={`px-4 py-2 rounded-lg text-xs uppercase tracking-wider font-semibold flex items-center gap-2 ${
+            tab === 'reservations' ? 'bg-[#0B1F44] text-white shadow' : 'bg-white border border-slate-200 text-black'
+          }`}
+        >
+          <CalendarCheck className="w-4 h-4" /> Réservations Clients ({reservations.length})
+        </button>
+        <button
           onClick={() => setTab('batch')}
           className={`px-4 py-2 rounded-lg text-xs uppercase tracking-wider font-semibold flex items-center gap-2 ${
-            tab === 'batch' ? 'bg-atlas-navy text-white shadow' : 'bg-white border border-atlas-border text-slate-600'
+            tab === 'batch' ? 'bg-[#0B1F44] text-white shadow' : 'bg-white border border-slate-200 text-black'
           }`}
         >
           <Cpu className="w-4 h-4" /> Traitements Spring Batch ({reports.length})
@@ -313,58 +394,191 @@ export function HotelierDashboardPage() {
           ))}
         </div>
       ) : tab === 'offers' ? (
-        <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500 border-b border-slate-100">
-              <tr>
-                <th className="px-5 py-3">Offre</th>
-                <th className="px-5 py-3">Hôtel</th>
-                <th className="px-5 py-3">Prix</th>
-                <th className="px-5 py-3">Expiration</th>
-                <th className="px-5 py-3">Statut</th>
-                <th className="px-5 py-3 text-right">Vues</th>
-                <th className="px-5 py-3 text-right">Réservations</th>
-                <th className="px-5 py-3 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {offers.map((o) => (
-                <tr key={o.id} className="hover:bg-slate-50/50">
-                  <td className="px-5 py-3 font-semibold text-slate-900">{o.title}</td>
-                  <td className="px-5 py-3 text-slate-600">
-                    {o.hotelName} ({o.hotelCity})
-                  </td>
-                  <td className="px-5 py-3">
-                    <span className="font-bold text-orange-700">{o.discountedPrice} MAD</span>
-                    <span className="text-xs text-slate-400 line-through ml-1.5">{o.originalPrice}</span>
-                  </td>
-                  <td className="px-5 py-3 text-slate-600">{o.expirationDate}</td>
-                  <td className="px-5 py-3">
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                        o.status === 'ACTIVE'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-slate-200 text-slate-700'
-                      }`}
-                    >
-                      {o.status}
-                    </span>
-                  </td>
-                  <td className="px-5 py-3 text-right font-semibold text-blue-700">{o.viewsCount}</td>
-                  <td className="px-5 py-3 text-right font-semibold text-orange-700">{o.bookingsCount}</td>
-                  <td className="px-5 py-3 text-right">
-                    <button
-                      onClick={() => handleDeleteOffer(o.id)}
-                      className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"
-                      title="Supprimer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </td>
-                </tr>
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              {(['ALL', 'ACTIVE', 'EXPIRED', 'ARCHIVED'] as const).map((st) => (
+                <button
+                  key={st}
+                  onClick={() => setOfferStatusFilter(st)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold transition ${
+                    offerStatusFilter === st
+                      ? 'bg-[#0B1F44] text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {st === 'ALL' ? 'Toutes' : st}
+                </button>
               ))}
-            </tbody>
-          </table>
+            </div>
+            <p className="text-xs text-slate-600">
+              {filteredOffers.length} offre(s) affichée(s)
+            </p>
+          </div>
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-50 text-xs uppercase text-slate-600 border-b border-slate-200">
+                <tr>
+                  <th className="px-5 py-3">Offre</th>
+                  <th className="px-5 py-3">Hôtel</th>
+                  <th className="px-5 py-3">Prix</th>
+                  <th className="px-5 py-3">Expiration</th>
+                  <th className="px-5 py-3">Statut</th>
+                  <th className="px-5 py-3 text-right">Vues</th>
+                  <th className="px-5 py-3 text-right">Réservations</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredOffers.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} className="px-5 py-8 text-center text-slate-500 text-sm">
+                      Aucune offre trouvée pour ce filtre.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredOffers.map((o) => (
+                    <tr key={o.id} className="hover:bg-slate-50/70">
+                      <td className="px-5 py-3 font-semibold text-black">{o.title}</td>
+                      <td className="px-5 py-3 text-slate-700">
+                        {o.hotelName} ({o.hotelCity})
+                      </td>
+                      <td className="px-5 py-3">
+                        <span className="font-bold text-[#0B1F44]">{o.discountedPrice} MAD</span>
+                        <span className="text-xs text-slate-400 line-through ml-1.5">{o.originalPrice}</span>
+                      </td>
+                      <td className="px-5 py-3 text-slate-700">{o.expirationDate}</td>
+                      <td className="px-5 py-3">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                            o.status === 'ACTIVE'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : o.status === 'EXPIRED'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-slate-200 text-slate-700'
+                          }`}
+                        >
+                          {o.status}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3 text-right font-semibold text-blue-700">{o.viewsCount}</td>
+                      <td className="px-5 py-3 text-right font-semibold text-[#B89425]">{o.bookingsCount}</td>
+                      <td className="px-5 py-3 text-right">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            onClick={() => openEditOffer(o)}
+                            className="p-1.5 text-blue-700 hover:bg-blue-50 rounded-lg"
+                            title="Modifier l'offre"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteOffer(o.id)}
+                            className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg"
+                            title="Supprimer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : tab === 'reservations' ? (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <select
+                value={resHotelFilter}
+                onChange={(e) => setResHotelFilter(e.target.value)}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm text-black"
+              >
+                <option value="ALL">Tous mes hôtels</option>
+                {hotels.map((h) => (
+                  <option key={h.id} value={String(h.id)}>
+                    {h.name} ({h.city})
+                  </option>
+                ))}
+              </select>
+              <select
+                value={resStatusFilter}
+                onChange={(e) => setResStatusFilter(e.target.value as any)}
+                className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-sm text-black"
+              >
+                <option value="ALL">Tous statuts</option>
+                <option value="CONFIRMED">CONFIRMED</option>
+                <option value="MODIFIED">MODIFIED</option>
+                <option value="CANCELLED">CANCELLED</option>
+              </select>
+            </div>
+            <div className="text-right">
+              <p className="text-[11px] uppercase tracking-wider text-slate-500">Chiffre d&apos;affaires actif</p>
+              <p className="text-lg font-extrabold text-[#0B1F44]">
+                {confirmedRevenue.toLocaleString('fr-FR')} MAD
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-50 text-xs uppercase text-slate-600 border-b border-slate-200">
+                <tr>
+                  <th className="px-5 py-3">#ID</th>
+                  <th className="px-5 py-3">Client</th>
+                  <th className="px-5 py-3">Hôtel</th>
+                  <th className="px-5 py-3">Séjour</th>
+                  <th className="px-5 py-3">Ch. / Voy.</th>
+                  <th className="px-5 py-3 text-right">Total</th>
+                  <th className="px-5 py-3">Statut</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredReservations.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-5 py-10 text-center text-slate-500 text-sm">
+                      Aucune réservation reçue pour cette sélection.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredReservations.map((r) => (
+                    <tr key={r.id} className="hover:bg-slate-50/70">
+                      <td className="px-5 py-3 font-mono text-xs text-slate-600">#{r.id}</td>
+                      <td className="px-5 py-3 font-medium text-black">{r.clientEmail}</td>
+                      <td className="px-5 py-3 text-slate-700">
+                        {r.hotelName} ({r.hotelCity})
+                      </td>
+                      <td className="px-5 py-3 text-xs text-slate-700 whitespace-nowrap">
+                        {r.checkInDate} → {r.checkOutDate}
+                      </td>
+                      <td className="px-5 py-3 text-slate-700">
+                        {r.rooms} ch. / {r.guests} voy.
+                      </td>
+                      <td className="px-5 py-3 text-right font-bold text-[#0B1F44]">
+                        {Number(r.totalPrice).toLocaleString('fr-FR')} MAD
+                      </td>
+                      <td className="px-5 py-3">
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                            r.status === 'CONFIRMED'
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : r.status === 'MODIFIED'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-red-100 text-red-700'
+                          }`}
+                        >
+                          {r.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : (
         <div className="space-y-6">
@@ -572,18 +786,23 @@ export function HotelierDashboardPage() {
       {showOfferForm && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
           <form
-            onSubmit={handleCreateOffer}
+            onSubmit={handleSaveOffer}
             className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-3"
           >
-            <h3 className="text-lg font-bold text-slate-900">Publier une nouvelle offre</h3>
-            <p className="text-xs text-slate-500">
-              La publication déclenche un événement RabbitMQ via Spring AOP pour notifier les clients ayant déjà réservé cet hôtel.
-            </p>
+            <h3 className="text-lg font-bold text-[#0B1F44]">
+              {editingOfferId ? "Modifier l'offre" : 'Publier une nouvelle offre'}
+            </h3>
+            {!editingOfferId && (
+              <p className="text-xs text-slate-500">
+                La publication déclenche un événement RabbitMQ via Spring AOP pour notifier les clients ayant déjà réservé cet hôtel.
+              </p>
+            )}
             <select
               required
+              disabled={editingOfferId !== null}
               value={offerHotelId}
               onChange={(e) => setOfferHotelId(Number(e.target.value))}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white disabled:bg-slate-100"
             >
               {hotels.map((h) => (
                 <option key={h.id} value={h.id}>
@@ -655,19 +874,41 @@ export function HotelierDashboardPage() {
                 />
               </div>
             </div>
+            {editingOfferId && (
+              <div>
+                <label className="text-[11px] text-slate-500 block mb-1">Statut de l&apos;offre</label>
+                <select
+                  value={offerForm.status}
+                  onChange={(e) =>
+                    setOfferForm({
+                      ...offerForm,
+                      status: e.target.value as 'ACTIVE' | 'EXPIRED' | 'ARCHIVED',
+                    })
+                  }
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"
+                >
+                  <option value="ACTIVE">ACTIVE</option>
+                  <option value="EXPIRED">EXPIRED</option>
+                  <option value="ARCHIVED">ARCHIVED</option>
+                </select>
+              </div>
+            )}
             <div className="flex gap-2 justify-end pt-2">
               <button
                 type="button"
-                onClick={() => setShowOfferForm(false)}
+                onClick={() => {
+                  setShowOfferForm(false);
+                  setEditingOfferId(null);
+                }}
                 className="px-4 py-2 rounded-xl border border-slate-300 text-sm"
               >
                 Annuler
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-orange-700 text-white text-sm font-semibold"
+                className="px-4 py-2 rounded-xl bg-[#0B1F44] hover:bg-[#D4AF37] text-white hover:text-black text-sm font-semibold transition"
               >
-                Publier l'offre
+                {editingOfferId ? 'Enregistrer' : "Publier l'offre"}
               </button>
             </div>
           </form>

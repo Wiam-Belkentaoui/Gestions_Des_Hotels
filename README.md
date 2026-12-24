@@ -115,6 +115,17 @@ npm run build
 
 ---
 
+## Documentation technique, Swagger & Postman
+
+- **Rapport technique complet (UML : cas d'utilisation, classes, séquences, architecture)** : [docs/RAPPORT_TECHNIQUE.md](docs/RAPPORT_TECHNIQUE.md)
+- **Collection Postman (avec auto-sauvegarde du JWT)** : [docs/AtlasStay.postman_collection.json](docs/AtlasStay.postman_collection.json)
+- **Swagger / OpenAPI UI** (remplacez le port selon votre mode de lancement : local `start-all.ps1` / Docker) :
+  - `client-service` : `http://localhost:8091/swagger-ui.html` (Docker : `:8081`)
+  - `hotel-service` : `http://localhost:8092/swagger-ui.html` (Docker : `:8082`)
+  - `reservation-service` : `http://localhost:8093/swagger-ui.html` (Docker : `:8083`)
+
+---
+
 ## Endpoints API principaux (via `http://localhost:8080`)
 
 - **Auth & Clients (`client-service`)**

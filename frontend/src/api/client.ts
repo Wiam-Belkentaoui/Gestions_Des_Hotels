@@ -140,6 +140,8 @@ export const reservationApi = {
   ) => api.put<Reservation>(`/reservations/${id}`, payload).then((r) => r.data),
   cancel: (id: number) => api.put<Reservation>(`/reservations/${id}/cancel`).then((r) => r.data),
   getMine: () => api.get<Reservation[]>('/reservations/my').then((r) => r.data),
+  getByHotel: (hotelId: number) =>
+    api.get<Reservation[]>(`/reservations/hotel/${hotelId}`).then((r) => r.data),
 };
 
 export const batchApi = {

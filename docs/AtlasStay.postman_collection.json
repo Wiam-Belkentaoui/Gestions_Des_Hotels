@@ -1,0 +1,271 @@
+{
+  "info": {
+    "name": "AtlasStay / Maison Atlas — Microservices API",
+    "description": "Collection Postman complète pour tester la plateforme microservices de gestion hôtelière au Maroc via l'API Gateway.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8090" },
+    { "key": "token", "value": "" },
+    { "key": "hotelId", "value": "1" },
+    { "key": "offerId", "value": "1" },
+    { "key": "reservationId", "value": "1" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "1. Auth & Clients",
+      "item": [
+        {
+          "name": "Register Client",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"nouveau.client@atlasstay.ma\",\n  \"password\": \"Client123!\",\n  \"firstName\": \"Amine\",\n  \"lastName\": \"El Idrissi\",\n  \"phone\": \"+212 661-001122\",\n  \"city\": \"Rabat\",\n  \"role\": \"CLIENT\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Login (Client démo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) { pm.collectionVariables.set('token', json.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"client@atlasstay.ma\",\n  \"password\": \"Client123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login (Hôtelier démo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) { pm.collectionVariables.set('token', json.token); }"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"hotelier@atlasstay.ma\",\n  \"password\": \"Hotelier123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Get My Profile",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/clients/me" }
+        },
+        {
+          "name": "Update My Profile",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Youssef\",\n  \"lastName\": \"Benali\",\n  \"phone\": \"+212 661-234567\",\n  \"city\": \"Casablanca\"\n}"
+            },
+            "url": "{{baseUrl}}/api/clients/me"
+          }
+        },
+        {
+          "name": "Get My Reservations History (via client-service)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/clients/me/reservations" }
+        },
+        {
+          "name": "Get My Notifications",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/notifications/me" }
+        },
+        {
+          "name": "Get Unread Notifications Count",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/notifications/me/unread-count" }
+        },
+        {
+          "name": "Mark All Notifications Read",
+          "request": { "method": "PUT", "url": "{{baseUrl}}/api/notifications/me/read-all" }
+        }
+      ]
+    },
+    {
+      "name": "2. Hotels & Offers",
+      "item": [
+        {
+          "name": "Search Hotels",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/hotels/search?city=Marrakech&minStars=4&maxPrice=2500&minRooms=1"
+          }
+        },
+        {
+          "name": "Get Hotel Details",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/hotels/{{hotelId}}"
+          }
+        },
+        {
+          "name": "Check Hotel Availability",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/hotels/{{hotelId}}/availability?checkIn=2027-01-10&checkOut=2027-01-13&rooms=1"
+          }
+        },
+        {
+          "name": "Get My Hotels (Hôtelier)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/hotels/my-hotels" }
+        },
+        {
+          "name": "Create Hotel (Hôtelier)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Atlas Oasis Dakhla\",\n  \"city\": \"Dakhla\",\n  \"region\": \"Dakhla-Oued Ed-Dahab\",\n  \"address\": \"Baie de Dakhla, Route de la Lagune\",\n  \"description\": \"Écolodge de luxe face à la lagune turquoise.\",\n  \"stars\": 5,\n  \"pricePerNight\": 1750,\n  \"totalRooms\": 24,\n  \"availableRooms\": 24,\n  \"amenities\": \"Plage privée, Kitesurf, Spa, Wi-Fi\"\n}"
+            },
+            "url": "{{baseUrl}}/api/hotels"
+          }
+        },
+        {
+          "name": "Get Hotelier Stats",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/hotels/stats/me" }
+        },
+        {
+          "name": "List Active Offers",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/offers"
+          }
+        },
+        {
+          "name": "Record Offer View",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "url": "{{baseUrl}}/api/offers/{{offerId}}/view"
+          }
+        },
+        {
+          "name": "Create Offer (Hôtelier - déclenche AOP + RabbitMQ)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Offre Hiver Royal -20%\",\n  \"description\": \"Séjour bien-être avec hammam et petit-déjeuner inclus.\",\n  \"originalPrice\": 1850,\n  \"discountedPrice\": 1480,\n  \"startDate\": \"2026-12-23\",\n  \"expirationDate\": \"2027-02-28\"\n}"
+            },
+            "url": "{{baseUrl}}/api/offers/hotel/{{hotelId}}"
+          }
+        },
+        {
+          "name": "Update Offer (Hôtelier)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Offre Hiver Royal -25%\",\n  \"description\": \"Tarif mis à jour pour les séjours de 2 nuits minimum.\",\n  \"originalPrice\": 1850,\n  \"discountedPrice\": 1390,\n  \"startDate\": \"2026-12-23\",\n  \"expirationDate\": \"2027-03-15\",\n  \"status\": \"ACTIVE\"\n}"
+            },
+            "url": "{{baseUrl}}/api/offers/{{offerId}}"
+          }
+        },
+        {
+          "name": "Delete Offer (Hôtelier)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/offers/{{offerId}}" }
+        }
+      ]
+    },
+    {
+      "name": "3. Spring Batch",
+      "item": [
+        {
+          "name": "Run expireOffersJob (Hôtelier)",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/hotels/batch/expire-offers" }
+        },
+        {
+          "name": "Run offerStatsReportJob (Hôtelier)",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/hotels/batch/generate-report" }
+        },
+        {
+          "name": "List Batch Reports (Hôtelier)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/hotels/batch/reports" }
+        }
+      ]
+    },
+    {
+      "name": "4. Reservations",
+      "item": [
+        {
+          "name": "Create Reservation",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hotelId\": 1,\n  \"offerId\": 1,\n  \"checkInDate\": \"2027-01-15\",\n  \"checkOutDate\": \"2027-01-18\",\n  \"guests\": 2,\n  \"rooms\": 1,\n  \"specialRequests\": \"Vue sur la Koutoubia, arrivée tardive\"\n}"
+            },
+            "url": "{{baseUrl}}/api/reservations"
+          }
+        },
+        {
+          "name": "Update Reservation",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"checkInDate\": \"2027-01-15\",\n  \"checkOutDate\": \"2027-01-19\",\n  \"guests\": 3,\n  \"specialRequests\": \"Lit bébé ajouté\"\n}"
+            },
+            "url": "{{baseUrl}}/api/reservations/{{reservationId}}"
+          }
+        },
+        {
+          "name": "Cancel Reservation",
+          "request": { "method": "PUT", "url": "{{baseUrl}}/api/reservations/{{reservationId}}/cancel" }
+        },
+        {
+          "name": "Get My Reservations",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/reservations/my" }
+        },
+        {
+          "name": "Get Hotel Reservations (Hôtelier)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/reservations/hotel/{{hotelId}}" }
+        }
+      ]
+    }
+  ]
+}
